@@ -29,15 +29,35 @@ class FilmorateApplicationTests {
         }
     }
 
+    @Test
+    void checksFilmReleaseDate() throws IOException, InterruptedException {
+        try (var context = SpringApplication.run(
+                FilmorateApplication.class, "--server.address=127.0.0.1", "--server.port=0");
+             var client = HttpClient.newHttpClient()) {
+            int port = ((ServletWebServerApplicationContext) context).getWebServer().getPort();
+            String film = "{\"id\":1,\"name\":\"Фильм\",\"duration\":1,\"releaseDate\":\"%s\"}";
+            String filmWithoutDate = "{\"name\":\"Фильм\",\"duration\":1}";
+
+            assertEquals(400, send(client, port, "POST", "/films", film.formatted("1895-12-27")));
+            assertEquals(400, send(client, port, "POST", "/films", filmWithoutDate));
+            assertEquals(200, send(client, port, "POST", "/films", film.formatted("1895-12-28")));
+            assertEquals(400, send(client, port, "PUT", "/films", film.formatted("1895-12-27")));
+            assertEquals(200, send(client, port, "PUT", "/films", film.formatted("1895-12-28")));
+        }
+    }
+
     private void assertBadRequest(HttpClient client, int port, String method, String path)
+            throws IOException, InterruptedException {
+        assertEquals(400, send(client, port, method, path, ""), method + " " + path);
+    }
+
+    private int send(HttpClient client, int port, String method, String path, String body)
             throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Content-Type", "application/json")
-                .method(method, HttpRequest.BodyPublishers.noBody())
+                .method(method, HttpRequest.BodyPublishers.ofString(body))
                 .build();
 
-        HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
-
-        assertEquals(400, response.statusCode(), method + " " + path);
+        return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 }

@@ -28,10 +28,9 @@ class FilmControllerTest {
     }
 
     @Test
-    void savesFilmAtTheLimits() {
+    void savesFilmWithLongDescriptionAndShortDuration() {
         Film film = validFilm();
         film.setDescription("а".repeat(200));
-        film.setReleaseDate(LocalDate.of(1895, 12, 28));
         film.setDuration(1);
 
         Film created = controller.createFilm(film);
@@ -44,20 +43,6 @@ class FilmControllerTest {
     void rejectsLongDescription() {
         Film film = validFilm();
         film.setDescription("а".repeat(201));
-        assertThrows(ValidationException.class, () -> controller.createFilm(film));
-    }
-
-    @Test
-    void rejectsEarlyReleaseDate() {
-        Film film = validFilm();
-        film.setReleaseDate(LocalDate.of(1895, 12, 27));
-        assertThrows(ValidationException.class, () -> controller.createFilm(film));
-    }
-
-    @Test
-    void filmNeedsAReleaseDate() {
-        Film film = validFilm();
-        film.setReleaseDate(null);
         assertThrows(ValidationException.class, () -> controller.createFilm(film));
     }
 
