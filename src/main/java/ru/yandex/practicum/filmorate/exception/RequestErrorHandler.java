@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.Map;
+
 @Slf4j
 @RestControllerAdvice
 public class RequestErrorHandler {
@@ -24,9 +26,10 @@ public class RequestErrorHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public void handleInvalidBody(HttpServletRequest request, MethodArgumentNotValidException exception) {
-        for (var error : exception.getBindingResult().getAllErrors()) {
-            log.warn("{} {} — {}", request.getMethod(), request.getRequestURI(), error.getDefaultMessage());
-        }
+    public Map<String, String> handleInvalidBody(HttpServletRequest request,
+                                                 MethodArgumentNotValidException exception) {
+        String message = exception.getBindingResult().getAllErrors().getFirst().getDefaultMessage();
+        log.warn("{} {} — {}", request.getMethod(), request.getRequestURI(), message);
+        return Map.of("message", message);
     }
 }

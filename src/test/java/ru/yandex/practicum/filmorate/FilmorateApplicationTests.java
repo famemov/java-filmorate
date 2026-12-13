@@ -11,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FilmorateApplicationTests {
 
@@ -38,26 +39,28 @@ class FilmorateApplicationTests {
             String film = "{\"id\":1,\"name\":\"Фильм\",\"duration\":1,\"releaseDate\":\"%s\"}";
             String filmWithoutDate = "{\"name\":\"Фильм\",\"duration\":1}";
 
-            assertEquals(400, send(client, port, "POST", "/films", film.formatted("1895-12-27")));
-            assertEquals(400, send(client, port, "POST", "/films", filmWithoutDate));
-            assertEquals(200, send(client, port, "POST", "/films", film.formatted("1895-12-28")));
-            assertEquals(400, send(client, port, "PUT", "/films", film.formatted("1895-12-27")));
-            assertEquals(200, send(client, port, "PUT", "/films", film.formatted("1895-12-28")));
+            HttpResponse<String> rejected = send(client, port, "POST", "/films", film.formatted("1895-12-27"));
+            assertEquals(400, rejected.statusCode());
+            assertTrue(rejected.body().contains("28 декабря 1895 года"));
+            assertEquals(400, send(client, port, "POST", "/films", filmWithoutDate).statusCode());
+            assertEquals(200, send(client, port, "POST", "/films", film.formatted("1895-12-28")).statusCode());
+            assertEquals(400, send(client, port, "PUT", "/films", film.formatted("1895-12-27")).statusCode());
+            assertEquals(200, send(client, port, "PUT", "/films", film.formatted("1895-12-28")).statusCode());
         }
     }
 
     private void assertBadRequest(HttpClient client, int port, String method, String path)
             throws IOException, InterruptedException {
-        assertEquals(400, send(client, port, method, path, ""), method + " " + path);
+        assertEquals(400, send(client, port, method, path, "").statusCode(), method + " " + path);
     }
 
-    private int send(HttpClient client, int port, String method, String path, String body)
+    private HttpResponse<String> send(HttpClient client, int port, String method, String path, String body)
             throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Content-Type", "application/json")
                 .method(method, HttpRequest.BodyPublishers.ofString(body))
                 .build();
 
-        return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }
